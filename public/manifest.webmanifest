@@ -1,0 +1,36 @@
+{
+  "name": "ObraCheck",
+  "short_name": "ObraCheck",
+  "description": "Acompanhe obras, fotos, pendencias, ocorrencias e custos em um so lugar.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
+  "categories": ["business", "productivity"],
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Registrar avanco",
+      "short_name": "Avanco",
+      "description": "Abrir o aplicativo para registrar um avanco da obra.",
+      "url": "/?shortcut=new-report",
+      "icons": [
+        {
+          "src": "/icons/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

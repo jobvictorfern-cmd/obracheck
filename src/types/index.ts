@@ -11,6 +11,8 @@ export type ProjectStatus = "planejada" | "em andamento" | "atrasada" | "conclui
 export type StageStatus = "nao iniciada" | "em andamento" | "atrasada" | "concluida";
 export type Priority = "baixa" | "media" | "alta";
 export type TaskStatus = "aberta" | "em andamento" | "resolvida";
+export type FinancialEntryType = "entrada" | "saida";
+export type FinancialEntryStatus = "pago" | "pendente";
 export type PhotoType = "avanco" | "problema" | "material recebido" | "retrabalho" | "ocorrencia";
 export type OccurrenceType =
   | "chuva"
@@ -88,6 +90,7 @@ export interface PendingTask {
   deadline: string;
   priority: Priority;
   status: TaskStatus;
+  occurrenceId?: string;
 }
 
 export interface Occurrence {
@@ -99,6 +102,7 @@ export interface Occurrence {
   scheduleImpact: string;
   photoIds: string[];
   status: "aberta" | "em acompanhamento" | "resolvida";
+  pendingTaskId?: string;
 }
 
 export interface MaterialReceived {
@@ -109,7 +113,11 @@ export interface MaterialReceived {
   supplier: string;
   receivedAt: string;
   projectId: string;
-  simulatedReceipt: string;
+  simulatedReceipt?: string;
+  attachmentDataUrl?: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  attachmentCaption?: string;
 }
 
 export interface Purchase {
@@ -120,4 +128,20 @@ export interface Purchase {
   supplier: string;
   date: string;
   projectId: string;
+}
+
+export interface FinancialEntry {
+  id: string;
+  projectId: string;
+  type: FinancialEntryType;
+  description: string;
+  category: string;
+  counterparty: string;
+  amount: number;
+  date: string;
+  status: FinancialEntryStatus;
+  attachmentDataUrl?: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  attachmentCaption?: string;
 }

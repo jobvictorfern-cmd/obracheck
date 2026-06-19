@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Building2,
-  CalendarDays,
   Camera,
   ClipboardList,
   DollarSign,
@@ -19,8 +18,6 @@ export type Page =
   | "dashboard"
   | "projects"
   | "project-detail"
-  | "schedule"
-  | "reports"
   | "photos"
   | "tasks"
   | "occurrences"
@@ -32,8 +29,6 @@ export type Page =
 const ownerNav = [
   { id: "dashboard", label: "Dashboard", icon: Home },
   { id: "projects", label: "Obras", icon: Building2 },
-  { id: "schedule", label: "Cronograma", icon: CalendarDays },
-  { id: "reports", label: "Avancos", icon: ClipboardList },
   { id: "photos", label: "Fotos", icon: Camera },
   { id: "tasks", label: "Pendencias", icon: AlertTriangle },
   { id: "occurrences", label: "Ocorrencias", icon: Hammer },

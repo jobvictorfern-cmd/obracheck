@@ -164,14 +164,14 @@ export const progressReports: ProgressReport[] = [
 ];
 
 export const pendingTasks: PendingTask[] = [
-  { id: "t1", title: "Comprar 500 blocos ceramicos", projectId: "p1", stageId: "s12", responsible: "Carla Menezes", deadline: "2026-06-20", priority: "alta", status: "aberta" },
+  { id: "t1", title: "Comprar 500 blocos ceramicos", projectId: "p1", stageId: "s12", responsible: "Carla Menezes", deadline: "2026-06-20", priority: "alta", status: "aberta", occurrenceId: "o1" },
   { id: "t2", title: "Resolver atraso do fornecedor de areia", projectId: "p2", stageId: "s22", responsible: "Mestre Antonio", deadline: "2026-06-19", priority: "alta", status: "em andamento" },
   { id: "t3", title: "Aprovar mudanca no acabamento do banheiro", projectId: "p4", stageId: "s48", responsible: "Marina Costa", deadline: "2026-06-21", priority: "media", status: "resolvida" },
   { id: "t4", title: "Conferir entrega de cimento", projectId: "p1", stageId: "s11", responsible: "Mestre Antonio", deadline: "2026-06-18", priority: "media", status: "aberta" }
 ];
 
 export const occurrences: Occurrence[] = [
-  { id: "o1", type: "falta de material", projectId: "p1", stageId: "s12", description: "Falta de bloco ceramico para finalizar parede dos fundos.", scheduleImpact: "Pode atrasar alvenaria em 1 dia.", photoIds: ["ph2"], status: "aberta" },
+  { id: "o1", type: "falta de material", projectId: "p1", stageId: "s12", description: "Falta de bloco ceramico para finalizar parede dos fundos.", scheduleImpact: "Pode atrasar alvenaria em 1 dia.", photoIds: ["ph2"], status: "aberta", pendingTaskId: "t1" },
   { id: "o2", type: "chuva", projectId: "p2", stageId: "s22", description: "Chuva forte interrompeu servico externo pela manha.", scheduleImpact: "Perda estimada de meio dia.", photoIds: ["ph3"], status: "em acompanhamento" },
   { id: "o3", type: "retrabalho", projectId: "p1", stageId: "s13", description: "Conduite da sala precisou ser reposicionado.", scheduleImpact: "Sem impacto relevante se corrigido hoje.", photoIds: ["ph6"], status: "aberta" }
 ];

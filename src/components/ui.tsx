@@ -75,7 +75,7 @@ export function StatCard({
 
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="text-base font-bold text-concrete-900">{title}</h2>
       {action}
     </div>

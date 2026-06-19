@@ -36,14 +36,34 @@ export function ProgressBar({ value, compare }: { value: number; compare?: numbe
   );
 }
 
-export function StatCard({ icon: Icon, label, value, helper }: { icon: LucideIcon; label: string; value: string; helper?: string }) {
+export function StatCard({
+  icon: Icon,
+  label,
+  value,
+  helper,
+  className = "",
+  contentClassName = "",
+  valueClassName = "text-2xl font-bold text-concrete-900",
+  helperClassName = ""
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  helper?: string;
+  className?: string;
+  contentClassName?: string;
+  valueClassName?: string;
+  helperClassName?: string;
+}) {
   return (
-    <Card className="p-4">
+    <Card className={`p-4 ${className}`}>
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-bold text-concrete-900">{value}</p>
-          {helper && <p className="mt-1 text-xs text-slate-500">{helper}</p>}
+          <div className={`mt-2 ${contentClassName}`}>
+            <p className={valueClassName}>{value}</p>
+            {helper && <p className={helperClassName || "text-xs text-slate-500"}>{helper}</p>}
+          </div>
         </div>
         <div className="rounded-lg bg-blue-50 p-2 text-trust">
           <Icon size={20} />

@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  Boxes,
   Building2,
   CalendarDays,
   Camera,
@@ -72,9 +71,7 @@ export function AppShell({
       <aside className={`fixed inset-y-0 left-0 z-30 w-72 border-r border-[#e8e8ed] bg-white/85 p-4 shadow-soft backdrop-blur-xl transition-transform lg:translate-x-0 lg:shadow-none ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="mb-8 flex items-center justify-between">
           <button className="flex items-center gap-3 text-left" onClick={() => setPage(role === "owner" ? "dashboard" : "foreman")}>
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-concrete-900 text-white">
-              <Boxes size={22} />
-            </span>
+            <img className="h-10 w-10 rounded-lg shadow-sm" src="/icons/icon.svg" alt="ObraCheck" />
             <span>
               <span className="block text-lg font-semibold">ObraCheck</span>
               <span className="block text-xs text-slate-500">{role === "owner" ? "Dono/Engenheiro" : "Mestre de Obra"}</span>
@@ -87,7 +84,7 @@ export function AppShell({
         <nav className="space-y-1">
           {nav.map((item) => {
             const Icon = item.icon;
-            const active = page === item.id;
+            const active = page === item.id || (page === "project-detail" && item.id === "projects");
             return (
               <button
                 key={item.id}

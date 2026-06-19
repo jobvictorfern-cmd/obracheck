@@ -21,8 +21,10 @@ export function PhotoTile({
 
   return (
     <article className="overflow-hidden rounded-lg border border-[#e8e8ed] bg-white shadow-soft">
-      <div className={`flex ${compact ? "h-28" : "h-40"} items-end bg-gradient-to-br ${color} p-3`}>
-        <div className="rounded-md bg-white/90 px-2 py-1 text-xs font-semibold text-concrete-900 shadow-sm backdrop-blur">{photo.label}</div>
+      <div className={`relative flex ${compact ? "h-28" : "h-40"} items-end overflow-hidden bg-gradient-to-br ${color} p-3`}>
+        {photo.dataUrl && <img className="absolute inset-0 h-full w-full object-cover" src={photo.dataUrl} alt={photo.label} />}
+        {photo.dataUrl && <div className="absolute inset-0 bg-black/10" />}
+        <div className="relative rounded-md bg-white/90 px-2 py-1 text-xs font-semibold text-concrete-900 shadow-sm backdrop-blur">{photo.label}</div>
       </div>
       <div className="space-y-2 p-3 text-sm">
         <div className="flex flex-wrap gap-2">

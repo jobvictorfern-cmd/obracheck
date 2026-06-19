@@ -1,18 +1,22 @@
+import { Camera as CapacitorCamera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { Capacitor } from "@capacitor/core";
 import {
   AlertTriangle,
   Building2,
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronRight,
   ClipboardList,
   DollarSign,
   HardHat,
   PackageCheck,
   Plus,
   Save,
+  Trash2,
   Upload
 } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
 import { AppShell, Page } from "./components/AppShell";
 import { PhotoTile } from "./components/PhotoTile";
 import { Badge, Card, ProgressBar, SectionHeader, StatCard } from "./components/ui";
@@ -27,7 +31,7 @@ import {
   stages,
   users
 } from "./data/mockData";
-import { PhotoType, ProgressPhoto, ProgressReport, Project, Stage, UserRole } from "./types";
+import { PendingTask, PhotoType, ProgressPhoto, ProgressReport, Project, Stage, UserRole } from "./types";
 import { formatCurrency, formatDate } from "./utils/formatters";
 
 const today = "2026-06-18";
@@ -47,8 +51,13 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] = useState(projects[0].id);
   const [reports, setReports] = useState<ProgressReport[]>(seedReports);
   const [photos, setPhotos] = useState<ProgressPhoto[]>(seedPhotos);
+  const [tasks, setTasks] = useState<PendingTask[]>(pendingTasks);
+  const [taskToResolveId, setTaskToResolveId] = useState<string | null>(null);
+  const [taskToDeleteId, setTaskToDeleteId] = useState<string | null>(null);
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? projects[0];
+  const taskToResolve = tasks.find((task) => task.id === taskToResolveId);
+  const taskToDelete = tasks.find((task) => task.id === taskToDeleteId);
 
   const helpers = useMemo(
     () => ({
@@ -74,21 +83,65 @@ export default function App() {
     setPage(nextRole === "owner" ? "dashboard" : "foreman");
   };
 
+  const resolveTask = (taskId: string) => {
+    setTaskToResolveId(taskId);
+  };
+
+  const deleteTask = (taskId: string) => {
+    setTaskToDeleteId(taskId);
+  };
+
+  const confirmResolveTask = () => {
+    if (!taskToResolveId) {
+      return;
+    }
+
+    setTasks((currentTasks) => currentTasks.map((item) => (item.id === taskToResolveId ? { ...item, status: "resolvida" } : item)));
+    setTaskToResolveId(null);
+  };
+
+  const confirmDeleteTask = () => {
+    if (!taskToDeleteId) {
+      return;
+    }
+
+    setTasks((currentTasks) => currentTasks.filter((item) => item.id !== taskToDeleteId));
+    setTaskToDeleteId(null);
+  };
+
   return (
-    <AppShell role={role} page={page} setPage={setPage} onLogout={() => setRole(null)} onSwitchRole={switchRole}>
-      {page === "dashboard" && <Dashboard reports={reports} photos={photos} helpers={helpers} />}
-      {page === "projects" && <ProjectsList onOpen={(id) => { setSelectedProjectId(id); setPage("project-detail"); }} />}
-      {page === "project-detail" && <ProjectDetail project={selectedProject} reports={reports} photos={photos} helpers={helpers} />}
-      {page === "schedule" && <Schedule project={selectedProject} setProject={setSelectedProjectId} />}
-      {page === "reports" && <Reports reports={reports} photos={photos} helpers={helpers} />}
-      {page === "photos" && <Photos photos={photos} reports={reports} helpers={helpers} />}
-      {page === "tasks" && <Tasks />}
-      {page === "occurrences" && <Occurrences photos={photos} helpers={helpers} />}
-      {page === "materials" && <Materials />}
-      {page === "costs" && <Costs />}
-      {page === "foreman" && <ForemanHome setPage={setPage} setProject={setSelectedProjectId} />}
-      {page === "new-report" && <NewReport reports={reports} setReports={setReports} photos={photos} setPhotos={setPhotos} />}
-    </AppShell>
+    <>
+      <AppShell role={role} page={page} setPage={setPage} onLogout={() => setRole(null)} onSwitchRole={switchRole}>
+        {page === "dashboard" && <Dashboard reports={reports} photos={photos} tasks={tasks} helpers={helpers} onDeleteTask={deleteTask} onResolveTask={resolveTask} onOpenProject={(id) => { setSelectedProjectId(id); setPage("project-detail"); }} />}
+        {page === "projects" && <ProjectsList onOpen={(id) => { setSelectedProjectId(id); setPage("project-detail"); }} />}
+        {page === "project-detail" && <ProjectDetail project={selectedProject} reports={reports} photos={photos} tasks={tasks} helpers={helpers} onDeleteTask={deleteTask} onResolveTask={resolveTask} />}
+        {page === "schedule" && <Schedule project={selectedProject} setProject={setSelectedProjectId} />}
+        {page === "reports" && <Reports reports={reports} photos={photos} helpers={helpers} />}
+        {page === "photos" && <Photos photos={photos} reports={reports} helpers={helpers} />}
+        {page === "tasks" && <Tasks tasks={tasks} onDeleteTask={deleteTask} onResolveTask={resolveTask} />}
+        {page === "occurrences" && <Occurrences photos={photos} helpers={helpers} />}
+        {page === "materials" && <Materials />}
+        {page === "costs" && <Costs />}
+        {page === "foreman" && <ForemanHome setPage={setPage} setProject={setSelectedProjectId} />}
+        {page === "new-report" && <NewReport reports={reports} setReports={setReports} photos={photos} setPhotos={setPhotos} />}
+      </AppShell>
+      {taskToResolve && (
+        <ConfirmTaskModal
+          action="resolve"
+          task={taskToResolve}
+          onCancel={() => setTaskToResolveId(null)}
+          onConfirm={confirmResolveTask}
+        />
+      )}
+      {taskToDelete && (
+        <ConfirmTaskModal
+          action="delete"
+          task={taskToDelete}
+          onCancel={() => setTaskToDeleteId(null)}
+          onConfirm={confirmDeleteTask}
+        />
+      )}
+    </>
   );
 }
 
@@ -98,9 +151,7 @@ function Login({ onEnter }: { onEnter: (role: UserRole) => void }) {
       <section className="flex flex-col justify-center px-5 py-8 sm:px-6 sm:py-12 lg:px-16">
         <div className="max-w-xl">
           <div className="mb-6 flex items-center gap-3 sm:mb-8">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-concrete-900 text-white shadow-soft sm:h-12 sm:w-12">
-              <HardHat size={24} />
-            </span>
+            <img className="h-11 w-11 rounded-lg shadow-soft sm:h-12 sm:w-12" src="/icons/icon.svg" alt="ObraCheck" />
             <span className="text-2xl font-semibold text-concrete-900 sm:text-3xl">ObraCheck</span>
           </div>
           <h1 className="text-3xl font-semibold leading-tight text-concrete-900 sm:text-5xl">Acompanhe obras, fotos, pendencias e custos em um so lugar.</h1>
@@ -130,55 +181,104 @@ function Login({ onEnter }: { onEnter: (role: UserRole) => void }) {
   );
 }
 
-function Dashboard({ reports, photos, helpers }: ScreenProps) {
+function ConfirmTaskModal({ action, task, onCancel, onConfirm }: { action: "resolve" | "delete"; task: PendingTask; onCancel: () => void; onConfirm: () => void }) {
+  const isDelete = action === "delete";
+  const Icon = isDelete ? Trash2 : CheckCircle2;
+  const title = isDelete ? "Excluir pendencia?" : "Concluir pendencia?";
+  const description = isDelete ? "Confirme para remover esta pendencia da lista." : "Confirme para marcar esta pendencia como resolvida.";
+  const iconClassName = isDelete ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
+  const confirmClassName = isDelete ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700";
+  const confirmLabel = isDelete ? "Excluir" : "Confirmar";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-task-title">
+      <div className="w-full max-w-md rounded-lg border border-[#e8e8ed] bg-white p-5 shadow-panel">
+        <div className="flex items-start gap-3">
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconClassName}`}>
+            <Icon size={20} />
+          </div>
+          <div className="min-w-0">
+            <h2 id="confirm-task-title" className="text-lg font-bold text-concrete-900">{title}</h2>
+            <p className="mt-1 text-sm text-slate-600">{description}</p>
+          </div>
+        </div>
+        <div className="mt-4 rounded-lg border border-[#e8e8ed] bg-concrete-50 p-3">
+          <p className="font-semibold text-concrete-900">{task.title}</p>
+          <p className="mt-1 text-xs text-slate-500">{projects.find((project) => project.id === task.projectId)?.name} · prazo {formatDate(task.deadline)}</p>
+        </div>
+        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+          <button className="rounded-md border border-[#d2d2d7] bg-white px-4 py-3 text-sm font-semibold text-concrete-900 shadow-sm transition hover:border-trust hover:text-trust" type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button className={`flex items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-semibold text-white shadow-sm transition ${confirmClassName}`} type="button" onClick={onConfirm}>
+            <Icon size={18} />
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Dashboard({
+  reports,
+  photos,
+  tasks,
+  helpers,
+  onOpenProject,
+  onDeleteTask,
+  onResolveTask
+}: ScreenProps & { tasks: PendingTask[]; onOpenProject: (id: string) => void; onDeleteTask: (id: string) => void; onResolveTask: (id: string) => void }) {
   const activeProjects = projects.filter((project) => project.status === "em andamento").length;
   const lateProjects = projects.filter((project) => project.status === "atrasada").length;
-  const openTasks = pendingTasks.filter((task) => task.status !== "resolvida").length;
+  const openTasks = tasks.filter((task) => task.status !== "resolvida").length;
   const openOccurrences = occurrences.filter((occurrence) => occurrence.status !== "resolvida").length;
-  const photosToday = photos.filter((photo) => photo.date === today).length;
   const planned = projects.reduce((sum, project) => sum + project.plannedBudget, 0);
   const spent = projects.reduce((sum, project) => sum + project.currentSpend, 0);
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <StatCard icon={Building2} label="Obras em andamento" value={String(activeProjects)} />
-        <StatCard icon={AlertTriangle} label="Obras atrasadas" value={String(lateProjects)} />
-        <StatCard icon={ClipboardList} label="Pendencias abertas" value={String(openTasks)} />
-        <StatCard icon={HardHat} label="Ocorrencias abertas" value={String(openOccurrences)} />
-        <StatCard icon={Camera} label="Fotos enviadas hoje" value={String(photosToday)} />
-        <StatCard icon={DollarSign} label="Custo previsto x realizado" value={`${Math.round((spent / planned) * 100)}%`} helper={`${formatCurrency(spent)} de ${formatCurrency(planned)}`} />
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <StatCard className="xl:col-span-2" icon={Building2} label="Obras em andamento" value={String(activeProjects)} />
+        <StatCard className="xl:col-span-2" icon={AlertTriangle} label="Obras atrasadas" value={String(lateProjects)} />
+        <StatCard className="xl:col-span-2" icon={ClipboardList} label="Pendencias abertas" value={String(openTasks)} />
+        <StatCard className="xl:col-span-3" icon={HardHat} label="Ocorrencias abertas" value={String(openOccurrences)} />
+        <StatCard
+          className="xl:col-span-3"
+          contentClassName="flex flex-wrap items-baseline gap-x-3 gap-y-1"
+          helperClassName="text-lg font-semibold text-slate-700"
+          icon={DollarSign}
+          label="Custo previsto x realizado"
+          value={`${Math.round((spent / planned) * 100)}%`}
+          helper={`${formatCurrency(spent)} de ${formatCurrency(planned)}`}
+        />
       </div>
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <Card className="p-4 sm:p-5">
-          <SectionHeader title="Obras recentes" />
-          <div className="space-y-3">
-            {projects.slice(0, 4).map((project) => <ProjectRow key={project.id} project={project} />)}
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-trust">
+              <Building2 size={20} />
+            </div>
+            <h2 className="text-base font-bold text-slate-500">Obras recentes</h2>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+            {projects.slice(0, 4).map((project) => <ProjectRow key={project.id} project={project} onOpen={onOpenProject} />)}
           </div>
         </Card>
         <Card className="p-4 sm:p-5">
-          <SectionHeader title="Resumo planejado x realizado" />
-          <div className="space-y-4">
-            {projects.map((project) => (
-              <div key={project.id}>
-                <div className="mb-2 flex justify-between gap-3 text-sm">
-                  <span className="font-semibold">{project.name}</span>
-                  <span className="text-slate-500">{project.progress}% / {project.plannedProgress}%</span>
-                </div>
-                <ProgressBar value={project.progress} compare={project.plannedProgress} />
-              </div>
-            ))}
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-trust">
+              <AlertTriangle size={20} />
+            </div>
+            <h2 className="text-base font-bold text-slate-500">Pendencias urgentes</h2>
           </div>
+          <TasksList items={tasks.filter((task) => task.status !== "resolvida" && (task.priority === "alta" || task.status === "aberta")).slice(0, 4)} onDelete={onDeleteTask} onResolve={onResolveTask} />
         </Card>
       </div>
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
         <Card className="p-4 sm:p-5">
           <SectionHeader title="Ultimos registros" />
           <Timeline reports={reports.slice(0, 3)} helpers={helpers} />
-        </Card>
-        <Card className="p-4 sm:p-5">
-          <SectionHeader title="Pendencias urgentes" />
-          <TasksList items={pendingTasks.filter((task) => task.priority === "alta" || task.status === "aberta").slice(0, 4)} />
         </Card>
         <Card className="p-4 sm:p-5">
           <SectionHeader title="Ultimas fotos" />
@@ -223,11 +323,11 @@ function ProjectsList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-function ProjectDetail({ project, reports, photos, helpers }: ScreenProps & { project: Project }) {
+function ProjectDetail({ project, reports, photos, tasks, helpers, onDeleteTask, onResolveTask }: ScreenProps & { project: Project; tasks: PendingTask[]; onDeleteTask: (id: string) => void; onResolveTask: (id: string) => void }) {
   const projectStages = stages.filter((stage) => stage.projectId === project.id);
   const projectReports = reports.filter((report) => report.projectId === project.id);
   const projectPhotos = photos.filter((photo) => photo.projectId === project.id);
-  const projectTasks = pendingTasks.filter((task) => task.projectId === project.id && task.status !== "resolvida");
+  const projectTasks = tasks.filter((task) => task.projectId === project.id && task.status !== "resolvida");
   const projectOccurrences = occurrences.filter((occurrence) => occurrence.projectId === project.id);
   const projectMaterials = seedMaterials.filter((material) => material.projectId === project.id);
   const projectPurchases = purchases.filter((purchase) => purchase.projectId === project.id);
@@ -266,7 +366,7 @@ function ProjectDetail({ project, reports, photos, helpers }: ScreenProps & { pr
         </Card>
         <Card className="p-4 sm:p-5">
           <SectionHeader title="Pendencias abertas" />
-          <TasksList items={projectTasks} />
+          <TasksList items={projectTasks} onDelete={onDeleteTask} onResolve={onResolveTask} />
         </Card>
         <Card className="p-4 sm:p-5">
           <SectionHeader title="Ocorrencias" />
@@ -322,11 +422,11 @@ function Photos({ photos, helpers }: ScreenProps) {
   );
 }
 
-function Tasks() {
+function Tasks({ tasks, onDeleteTask, onResolveTask }: { tasks: PendingTask[]; onDeleteTask: (id: string) => void; onResolveTask: (id: string) => void }) {
   return (
     <Card className="p-4 sm:p-5">
       <SectionHeader title="Pendencias" />
-      <TasksList items={pendingTasks} table />
+      <TasksList items={tasks} table onDelete={onDeleteTask} onResolve={onResolveTask} />
     </Card>
   );
 }
@@ -434,6 +534,53 @@ function NewReport({ reports, setReports, photos, setPhotos }: {
   const [description, setDescription] = useState("");
   const [photoType, setPhotoType] = useState<PhotoType>("avanco");
   const [notes, setNotes] = useState("");
+  const [capturedPhoto, setCapturedPhoto] = useState<string | undefined>();
+  const [cameraError, setCameraError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const capturePhoto = async () => {
+    setCameraError("");
+
+    if (!Capacitor.isNativePlatform()) {
+      fileInputRef.current?.click();
+      return;
+    }
+
+    try {
+      const image = await CapacitorCamera.getPhoto({
+        quality: 78,
+        allowEditing: false,
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Camera,
+        width: 1280
+      });
+
+      if (image.dataUrl) {
+        setCapturedPhoto(image.dataUrl);
+      }
+    } catch {
+      setCameraError("Captura cancelada ou permissao da camera nao concedida.");
+    }
+  };
+
+  const selectPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCapturedPhoto(reader.result);
+        setCameraError("");
+      }
+    };
+    reader.onerror = () => setCameraError("Nao foi possivel carregar a foto selecionada.");
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -447,7 +594,8 @@ function NewReport({ reports, setReports, photos, setPhotos }: {
       date: today,
       responsible: "Mestre Antonio",
       type: photoType,
-      label: photoType === "avanco" ? "Foto simulada do avanco" : `Foto simulada: ${photoType}`
+      label: capturedPhoto ? "Foto tirada no canteiro" : photoType === "avanco" ? "Foto simulada do avanco" : `Foto simulada: ${photoType}`,
+      dataUrl: capturedPhoto
     };
     const newReport: ProgressReport = {
       id: reportId,
@@ -465,6 +613,8 @@ function NewReport({ reports, setReports, photos, setPhotos }: {
     setReports([newReport, ...reports]);
     setDescription("");
     setNotes("");
+    setCapturedPhoto(undefined);
+    setCameraError("");
   };
 
   return (
@@ -488,10 +638,32 @@ function NewReport({ reports, setReports, photos, setPhotos }: {
           <Field label="Descricao do que foi feito">
             <textarea className="min-h-28 w-full rounded-md border border-[#d2d2d7] px-3 py-3 outline-none transition focus:border-trust focus:ring-4 focus:ring-blue-100" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Ex.: Alvenaria da parede lateral avancou ate a viga." />
           </Field>
-          <div className="rounded-lg border border-dashed border-[#d2d2d7] bg-concrete-50 p-5 text-center">
-            <Upload className="mx-auto text-trust" />
-            <p className="mt-2 text-sm font-semibold">Area simulada para adicionar fotos</p>
-            <p className="text-xs text-slate-500">A foto criada fica vinculada a obra, etapa, data e registro.</p>
+          <div className="rounded-lg border border-dashed border-[#d2d2d7] bg-concrete-50 p-4 text-center sm:p-5">
+            {capturedPhoto ? (
+              <div className="overflow-hidden rounded-lg border border-[#e8e8ed] bg-white">
+                <img className="h-52 w-full object-cover" src={capturedPhoto} alt="Foto capturada para o registro" />
+              </div>
+            ) : (
+              <Upload className="mx-auto text-trust" />
+            )}
+            <p className="mt-3 text-sm font-semibold">{capturedPhoto ? "Foto pronta para salvar" : "Adicionar foto do canteiro"}</p>
+            <p className="text-xs text-slate-500">A foto fica vinculada a obra, etapa, data e registro.</p>
+            {cameraError && <p className="mt-2 text-xs font-semibold text-red-700">{cameraError}</p>}
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <button className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-trust px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0077ed]" type="button" onClick={capturePhoto}>
+                <Camera size={18} />
+                Tirar foto
+              </button>
+              <button className="min-h-12 rounded-md border border-[#d2d2d7] bg-white px-4 py-3 text-sm font-semibold text-concrete-900 shadow-sm transition hover:border-trust hover:text-trust" type="button" onClick={() => fileInputRef.current?.click()}>
+                Escolher arquivo
+              </button>
+            </div>
+            <input ref={fileInputRef} className="hidden" accept="image/*" capture="environment" type="file" onChange={selectPhoto} />
+            {capturedPhoto && (
+              <button className="mt-3 text-sm font-semibold text-concrete-500" type="button" onClick={() => setCapturedPhoto(undefined)}>
+                Remover foto
+              </button>
+            )}
           </div>
           <Field label="Tipo da foto">
             <select className="w-full rounded-md border border-[#d2d2d7] px-3 py-3 outline-none transition focus:border-trust focus:ring-4 focus:ring-blue-100" value={photoType} onChange={(event) => setPhotoType(event.target.value as PhotoType)}>
@@ -527,18 +699,21 @@ type ScreenProps = {
   helpers: Helpers;
 };
 
-function ProjectRow({ project }: { project: Project }) {
+function ProjectRow({ project, onOpen }: { project: Project; onOpen: (id: string) => void }) {
   return (
-    <div className="rounded-lg border border-[#e8e8ed] bg-white/70 p-3">
+    <button className="group w-full rounded-lg border border-[#e8e8ed] bg-white/80 p-3 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-blue-100" onClick={() => onOpen(project.id)}>
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="font-bold">{project.name}</p>
+        <div className="min-w-0">
+          <p className="truncate font-bold text-concrete-900 transition group-hover:text-trust">{project.name}</p>
           <p className="text-sm text-slate-500">{project.client}</p>
         </div>
-        <Badge tone={statusTone(project.status)}>{project.status}</Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge tone={statusTone(project.status)}>{project.status}</Badge>
+          <ChevronRight className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-trust" size={18} />
+        </div>
       </div>
       <div className="mt-3"><ProgressBar value={project.progress} compare={project.plannedProgress} /></div>
-    </div>
+    </button>
   );
 }
 
@@ -613,14 +788,56 @@ function Timeline({ reports, helpers, detailed = false }: { reports: ProgressRep
   );
 }
 
-function TasksList({ items, table = false }: { items: typeof pendingTasks; table?: boolean }) {
+function TasksList({ items, table = false, onDelete, onResolve }: { items: PendingTask[]; table?: boolean; onDelete?: (id: string) => void; onResolve?: (id: string) => void }) {
+  const CheckButton = ({ task }: { task: PendingTask }) => {
+    const resolved = task.status === "resolvida";
+
+    return (
+      <button
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-md border shadow-sm transition focus:outline-none focus:ring-4 focus:ring-emerald-100 ${
+          resolved
+            ? "cursor-default border-emerald-100 bg-emerald-50 text-emerald-600"
+            : "border-[#d2d2d7] bg-white text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+        }`}
+        disabled={resolved || !onResolve}
+        onClick={() => onResolve?.(task.id)}
+        title={resolved ? "Pendencia concluida" : "Concluir pendencia"}
+        type="button"
+      >
+        <CheckCircle2 size={18} />
+      </button>
+    );
+  };
+
+  const DeleteButton = ({ task }: { task: PendingTask }) => (
+    <button
+      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#d2d2d7] bg-white text-slate-500 shadow-sm transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-4 focus:ring-red-100"
+      disabled={!onDelete}
+      onClick={() => onDelete?.(task.id)}
+      title="Excluir pendencia"
+      type="button"
+    >
+      <Trash2 size={18} />
+    </button>
+  );
+
+  const TaskActions = ({ task }: { task: PendingTask }) => (
+    <div className="flex shrink-0 items-center gap-2">
+      <CheckButton task={task} />
+      <DeleteButton task={task} />
+    </div>
+  );
+
   if (table) {
     return (
       <>
         <div className="space-y-3 md:hidden">
           {items.map((task) => (
             <div key={task.id} className="rounded-lg border border-[#e8e8ed] bg-white/70 p-3">
-              <p className="font-semibold">{task.title}</p>
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-semibold">{task.title}</p>
+                <TaskActions task={task} />
+              </div>
               <p className="mt-1 text-xs text-concrete-500">{projects.find((p) => p.id === task.projectId)?.name}</p>
               <p className="mt-1 text-xs text-concrete-500">{stages.find((s) => s.id === task.stageId)?.name} · {task.responsible}</p>
               <p className="mt-1 text-xs text-concrete-500">Prazo {formatDate(task.deadline)}</p>
@@ -633,16 +850,34 @@ function TasksList({ items, table = false }: { items: typeof pendingTasks; table
         </div>
         <div className="hidden overflow-x-auto scrollbar-soft md:block">
           <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="text-xs uppercase text-slate-500"><tr><th className="py-3">Titulo</th><th>Obra</th><th>Etapa</th><th>Responsavel</th><th>Prazo</th><th>Prioridade</th><th>Status</th></tr></thead>
+          <thead className="text-xs uppercase text-slate-500"><tr><th className="py-3">Titulo</th><th>Obra</th><th>Etapa</th><th>Responsavel</th><th>Prazo</th><th>Prioridade</th><th>Status</th><th className="text-right">Acao</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {items.map((task) => <tr key={task.id}><td className="py-3 font-semibold">{task.title}</td><td>{projects.find((p) => p.id === task.projectId)?.name}</td><td>{stages.find((s) => s.id === task.stageId)?.name}</td><td>{task.responsible}</td><td>{formatDate(task.deadline)}</td><td><Badge tone={priorityTone(task.priority)}>{task.priority}</Badge></td><td><Badge tone={statusTone(task.status)}>{task.status}</Badge></td></tr>)}
+            {items.map((task) => <tr key={task.id}><td className="py-3 font-semibold">{task.title}</td><td>{projects.find((p) => p.id === task.projectId)?.name}</td><td>{stages.find((s) => s.id === task.stageId)?.name}</td><td>{task.responsible}</td><td>{formatDate(task.deadline)}</td><td><Badge tone={priorityTone(task.priority)}>{task.priority}</Badge></td><td><Badge tone={statusTone(task.status)}>{task.status}</Badge></td><td className="text-right"><div className="flex justify-end"><TaskActions task={task} /></div></td></tr>)}
           </tbody>
           </table>
         </div>
       </>
     );
   }
-  return <div className="space-y-3">{items.map((task) => <div key={task.id} className="rounded-lg border border-[#e8e8ed] bg-white/70 p-3"><p className="font-semibold">{task.title}</p><p className="text-xs text-slate-500">{projects.find((p) => p.id === task.projectId)?.name} · prazo {formatDate(task.deadline)}</p><div className="mt-2 flex gap-2"><Badge tone={priorityTone(task.priority)}>{task.priority}</Badge><Badge tone={statusTone(task.status)}>{task.status}</Badge></div></div>)}</div>;
+  return (
+    <div className="space-y-3">
+      {items.map((task) => (
+        <div key={task.id} className="rounded-lg border border-[#e8e8ed] bg-white/70 p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold">{task.title}</p>
+              <p className="text-xs text-slate-500">{projects.find((p) => p.id === task.projectId)?.name} · prazo {formatDate(task.deadline)}</p>
+            </div>
+            <TaskActions task={task} />
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Badge tone={priorityTone(task.priority)}>{task.priority}</Badge>
+            <Badge tone={statusTone(task.status)}>{task.status}</Badge>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function OccurrenceList({ items }: { items: typeof occurrences }) {

@@ -63,6 +63,7 @@ export interface ProgressPhoto {
   responsible: string;
   type: PhotoType;
   label: string;
+  dataUrl?: string;
 }
 
 export interface ProgressReport {

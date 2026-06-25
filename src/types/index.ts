@@ -91,6 +91,8 @@ export interface PendingTask {
   priority: Priority;
   status: TaskStatus;
   occurrenceId?: string;
+  completionPhotoDataUrl?: string;
+  completionPhotoName?: string;
 }
 
 export interface Occurrence {

@@ -11,12 +11,51 @@ const toneClasses: Record<Tone, string> = {
   gray: "bg-[#f5f5f7] text-concrete-700 ring-[#e8e8ed]"
 };
 
+const labelMap: Record<string, string> = {
+  aberta: "aberta",
+  alta: "alta",
+  atrasada: "atrasada",
+  avanco: "avanço",
+  "em acompanhamento": "em acompanhamento",
+  "em andamento": "em andamento",
+  entrada: "entrada",
+  "erro de execucao": "erro de execução",
+  "atraso de fornecedor": "atraso de fornecedor",
+  aporte: "aporte",
+  chuva: "chuva",
+  concluida: "concluída",
+  equipamento: "equipamento",
+  "falta de material": "falta de material",
+  "mao de obra": "mão de obra",
+  material: "material",
+  "material recebido": "material recebido",
+  media: "média",
+  "nao iniciada": "não iniciada",
+  ocorrencia: "ocorrência",
+  paga: "paga",
+  pago: "pago",
+  pendente: "pendente",
+  pdf: "PDF",
+  planejada: "planejada",
+  problema: "problema",
+  "problema tecnico": "problema técnico",
+  recebido: "recebido",
+  "recebimento cliente": "recebimento do cliente",
+  resolvida: "resolvida",
+  retrabalho: "retrabalho",
+  saida: "saída",
+  "servico terceirizado": "serviço terceirizado",
+  transporte: "transporte"
+};
+
+export const displayLabel = (children: ReactNode) => typeof children === "string" ? labelMap[children] ?? children : children;
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-lg border border-[#e8e8ed] bg-white/95 shadow-soft backdrop-blur ${className}`}>{children}</section>;
 }
 
 export function Badge({ children, tone = "gray" }: { children: ReactNode; tone?: Tone }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${toneClasses[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${toneClasses[tone]}`}>{displayLabel(children)}</span>;
 }
 
 export function ProgressBar({ value, compare }: { value: number; compare?: number }) {
@@ -47,7 +86,7 @@ export function StatCard({
   helperClassName = ""
 }: {
   icon: LucideIcon;
-  label: string;
+  label: ReactNode;
   value: string;
   helper?: string;
   className?: string;
